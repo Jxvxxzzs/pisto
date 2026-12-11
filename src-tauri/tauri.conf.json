@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Pisto",
+  "version": "0.1.0",
+  "identifier": "io.github.jxvxxzzs.pisto",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Pisto — tus finanzas, en tu computadora",
+        "width": 1180,
+        "height": 800,
+        "minWidth": 380,
+        "minHeight": 620,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Finance",
+    "shortDescription": "Finanzas personales locales, sin banco y sin anuncios",
+    "longDescription": "Pisto es una app de finanzas personales que guarda todo en tu computadora. Presupuestos por categoría, metas de ahorro, varias monedas y exportación a CSV. Sin conexión a tu banco, sin anuncios y sin cuentas.",
+    "copyright": "MIT · 2026",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
