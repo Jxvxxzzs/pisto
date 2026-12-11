@@ -5,6 +5,10 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Necesario para que tauri-action cree la release y suba los instaladores.
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:

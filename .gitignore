@@ -16,3 +16,4 @@ src-tauri/gen/schemas
 # Sistema
 Thumbs.db
 *.log
+artefactos/

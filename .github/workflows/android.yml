@@ -27,7 +27,7 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
       - name: Configurar Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -41,9 +41,21 @@ jobs:
       - name: Compilar APK (arm64)
         run: npm run tauri android build -- --target aarch64 --apk
 
+      - name: Firmar APK (clave de prueba pública)
+        run: |
+          keytool -genkeypair -v -keystore pisto.keystore -alias pisto \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass pisto123 -keypass pisto123 \
+            -dname "CN=Pisto, OU=Demo, O=Jxvxxzzs, L=San Salvador, C=SV"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort | tail -1)
+          "$APKSIGNER" sign \
+            --ks pisto.keystore --ks-pass pass:pisto123 --key-pass pass:pisto123 \
+            --out pisto-arm64.apk \
+            src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: pisto-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
+          path: pisto-arm64.apk
           if-no-files-found: error
