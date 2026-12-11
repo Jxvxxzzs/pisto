@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { amountToCents, centsToAmount, money, monthLabel, shiftMonth, errMsg } from "$lib/format";
-  import { app, baseCurrency } from "$lib/state.svelte";
-  import type { BudgetRow } from "$lib/types";
+  import { api } from "#lib/api";
+  import { amountToCents, centsToAmount, money, monthLabel, shiftMonth, errMsg } from "#lib/format";
+  import { app, baseCurrency } from "#lib/state.svelte";
+  import { askConfirm } from "#lib/ask";
+  import type { BudgetRow } from "#lib/types";
 
   let rows = $state<BudgetRow[]>([]);
   let err = $state("");
   let busy = $state(false);
+  let seq = $state(0);
 
   // nuevo presupuesto
   let newCat = $state<number | null>(null);
@@ -21,10 +23,14 @@
   const spent = $derived(rows.reduce((s, r) => s + r.spent_cents, 0));
 
   async function load() {
+    const my = ++seq;
     err = "";
     try {
-      rows = await api.listBudgets(app.month);
+      const res = await api.listBudgets(app.month);
+      if (my !== seq) return;
+      rows = res;
     } catch (e) {
+      if (my !== seq) return;
       err = errMsg(e);
     }
   }
@@ -70,7 +76,10 @@
   }
 
   async function remove(b: BudgetRow) {
-    if (!confirm(`¿Quitar el presupuesto de "${b.category_name}"? (no borra movimientos)`)) return;
+    if (
+      !(await askConfirm(`¿Quitar el presupuesto de "${b.category_name}"? (no borra movimientos)`))
+    )
+      return;
     try {
       await api.setBudget(app.month, b.category_id, 0);
       await load();
@@ -99,8 +108,8 @@
     <p class="muted small">{monthLabel(app.month)} · límites de gasto por categoría</p>
   </div>
   <div class="row">
-    <button onclick={() => move(-1)}>←</button>
-    <button onclick={() => move(1)}>→</button>
+    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     <button onclick={() => void copyPrev()} disabled={busy}>Copiar del mes anterior</button>
   </div>
 </div>
@@ -145,7 +154,7 @@
                 onkeydown={(e) => e.key === "Enter" && void saveEdit(b.category_id)}
               />
               <button class="primary" disabled={busy} onclick={() => void saveEdit(b.category_id)}>OK</button>
-              <button class="ghost" onclick={() => (editCat = null)}>✕</button>
+              <button class="ghost" aria-label="Cancelar edición" onclick={() => (editCat = null)}>✕</button>
             {:else}
               <span class="muted">
                 {money(b.spent_cents, baseCurrency())} / {money(b.limit_cents, baseCurrency())}
@@ -155,8 +164,8 @@
                 class:bad={b.pct >= 100}
                 class:warn={b.pct >= 80 && b.pct < 100}
               >{Math.round(b.pct)}%</span>
-              <button class="ghost" title="Editar límite" onclick={() => (editCat = b.category_id, editAmt = centsToAmount(b.limit_cents))}>✏️</button>
-              <button class="ghost danger" title="Quitar" onclick={() => void remove(b)}>🗑️</button>
+              <button class="ghost" aria-label="Editar límite" onclick={() => (editCat = b.category_id, editAmt = centsToAmount(b.limit_cents))}>✏️</button>
+              <button class="ghost danger" aria-label="Quitar presupuesto" onclick={() => void remove(b)}>🗑️</button>
             {/if}
           </span>
         </div>

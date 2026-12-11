@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { amountToCents, centsToAmount, money, errMsg } from "$lib/format";
-  import { app, baseCurrency, refreshAccounts, refreshRates } from "$lib/state.svelte";
-  import type { AccountRow } from "$lib/types";
+  import { api } from "#lib/api";
+  import { amountToCents, centsToAmount, money, errMsg } from "#lib/format";
+  import { app, baseCurrency, refreshAccounts, refreshRates } from "#lib/state.svelte";
+  import { askConfirm, isValidCurrency } from "#lib/ask";
+  import Modal from "#lib/components/Modal.svelte";
+  import type { AccountRow } from "#lib/types";
 
   let err = $state("");
   let busy = $state(false);
@@ -24,6 +26,7 @@
   ];
 
   const COLORS = ["#0f5c4c", "#2b3a8f", "#e8a13a", "#c0392b", "#6d4fa1", "#5b6b73"];
+  const SWATCH_NAMES = ["Verde", "Azul", "Ámbar", "Rojo", "Morado", "Gris"];
 
   const totalBase = $derived(app.accounts.reduce((s, a) => s + a.balance_base_cents, 0));
   const missingRates = $derived(
@@ -65,6 +68,7 @@
     const cents = amountToCents(aInit);
     if (!aName.trim()) { formErr = "Ponle un nombre a la cuenta."; return; }
     if (cents === null) { formErr = "Escribe un saldo inicial válido."; return; }
+    if (!isValidCurrency(aCurrency)) { formErr = "La moneda debe ser 3 a 6 letras (USD, EUR…)."; return; }
     busy = true; formErr = "";
     const input = {
       name: aName.trim(),
@@ -89,7 +93,7 @@
   async function remove(a: AccountRow) {
     const n = a.txn_count;
     const extra = n > 0 ? ` Tiene ${n} movimientos que también se borrarán.` : "";
-    if (!confirm(`¿Borrar la cuenta "${a.name}"?${extra}`)) return;
+    if (!(await askConfirm(`¿Borrar la cuenta "${a.name}"?${extra}`))) return;
     err = "";
     try {
       await api.deleteAccount(a.id);
@@ -153,54 +157,49 @@
   </div>
 {/if}
 
-{#if open}
-  <dialog open>
-    <div class="dlg-body">
-      <h2>{editingId ? "Editar cuenta" : "Nueva cuenta"}</h2>
-      <div class="grid">
-        <div>
-          <label for="a-name">Nombre</label>
-          <input id="a-name" bind:value={aName} placeholder="Ej. Efectivo en casa" />
-        </div>
-        <div class="grid2">
-          <div>
-            <label for="a-kind">Tipo</label>
-            <select id="a-kind" bind:value={aKind}>
-              {#each KINDS as k (k.id)}<option value={k.id}>{k.icon} {k.label}</option>{/each}
-            </select>
-          </div>
-          <div>
-            <label for="a-cur">Moneda</label>
-            <input id="a-cur" bind:value={aCurrency} maxlength="6" />
-          </div>
-        </div>
-        <div>
-          <label for="a-init">Saldo inicial ({aCurrency})</label>
-          <input id="a-init" bind:value={aInit} inputmode="decimal" />
-        </div>
-        <div>
-          <span class="lbl">Color</span>
-          <div class="row">
-            {#each COLORS as c (c)}
-              <button
-                class="swatch" class:sel={aColor === c}
-                style="background: {c}" onclick={() => (aColor = c)}
-                aria-label={c}
-              ></button>
-            {/each}
-          </div>
-        </div>
-        {#if formErr}<div class="error-box">{formErr}</div>{/if}
-        <div class="row spread">
-          <button class="ghost" onclick={() => (open = false)}>Cancelar</button>
-          <button class="primary" disabled={busy} onclick={() => void save()}>
-            {busy ? "Guardando…" : "Guardar"}
-          </button>
-        </div>
+<Modal bind:open title={editingId ? "Editar cuenta" : "Nueva cuenta"}>
+  <div class="grid">
+    <div>
+      <label for="a-name">Nombre</label>
+      <input id="a-name" bind:value={aName} placeholder="Ej. Efectivo en casa" />
+    </div>
+    <div class="grid2">
+      <div>
+        <label for="a-kind">Tipo</label>
+        <select id="a-kind" bind:value={aKind}>
+          {#each KINDS as k (k.id)}<option value={k.id}>{k.icon} {k.label}</option>{/each}
+        </select>
+      </div>
+      <div>
+        <label for="a-cur">Moneda</label>
+        <input id="a-cur" bind:value={aCurrency} maxlength="6" />
       </div>
     </div>
-  </dialog>
-{/if}
+    <div>
+      <label for="a-init">Saldo inicial ({aCurrency})</label>
+      <input id="a-init" bind:value={aInit} inputmode="decimal" />
+    </div>
+    <div>
+      <span class="lbl">Color</span>
+      <div class="row">
+        {#each COLORS as c, i (c)}
+          <button
+            class="swatch" class:sel={aColor === c}
+            style="background: {c}" onclick={() => (aColor = c)}
+            aria-label={SWATCH_NAMES[i]}
+          ></button>
+        {/each}
+      </div>
+    </div>
+    {#if formErr}<div class="error-box">{formErr}</div>{/if}
+    <div class="row spread">
+      <button class="ghost" onclick={() => (open = false)}>Cancelar</button>
+      <button class="primary" disabled={busy} onclick={() => void save()}>
+        {busy ? "Guardando…" : "Guardar"}
+      </button>
+    </div>
+  </div>
+</Modal>
 
 <style>
   .cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }

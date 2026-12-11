@@ -568,7 +568,9 @@ pub fn list_transactions(conn: &Connection, f: &TxnFilter) -> Result<TxnList, Ap
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
 
-    let limit = f.limit.unwrap_or(200).clamp(1, 1000);
+    // Sin límite explícito = sin paginación (lo usa la exportación CSV);
+    // el frontend siempre manda un límite explícito para las vistas paginadas.
+    let limit = f.limit.unwrap_or(1_000_000_000).clamp(1, 1_000_000_000);
     let offset = f.offset.unwrap_or(0).max(0);
     let mut page_vals = vals;
     page_vals.push(Value::Integer(limit));
@@ -803,11 +805,9 @@ pub fn create_goal(conn: &Connection, input: &GoalInput) -> Result<Goal, AppErro
     if input.target_cents <= 0 {
         return Err(AppError::msg("La meta debe ser mayor que cero"));
     }
-    if let Some(deadline) = &input.deadline {
-        if !deadline.is_empty() {
-            NaiveDate::parse_from_str(deadline, "%Y-%m-%d")
-                .map_err(|_| AppError::msg("Fecha límite inválida"))?;
-        }
+    if let Some(deadline) = input.deadline.as_deref().filter(|d| !d.is_empty()) {
+        NaiveDate::parse_from_str(deadline, "%Y-%m-%d")
+            .map_err(|_| AppError::msg("Fecha límite inválida"))?;
     }
     conn.execute(
         "INSERT INTO goals(name, target_cents, saved_cents, deadline, color, created_at)
@@ -1053,9 +1053,10 @@ pub fn dashboard(conn: &Connection, month: &str) -> Result<Dashboard, AppError> 
 // ---------------------------------------------------------------- export / backup
 
 pub fn csv_export(conn: &Connection, month: Option<&str>) -> Result<String, AppError> {
+    // Sin límite: la exportación debe incluir todos los movimientos.
     let f = TxnFilter {
         month: month.map(str::to_string),
-        limit: Some(1000),
+        limit: None,
         ..Default::default()
     };
     let list = list_transactions(conn, &f)?;

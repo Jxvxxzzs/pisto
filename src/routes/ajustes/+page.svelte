@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { errMsg } from "$lib/format";
-  import { app, baseCurrency, refreshCategories, refreshRates, refreshSettings } from "$lib/state.svelte";
+  import { api } from "#lib/api";
+  import { errMsg } from "#lib/format";
+  import { app, baseCurrency, refreshCategories, refreshRates, refreshSettings } from "#lib/state.svelte";
+  import { askConfirm, isValidCurrency } from "#lib/ask";
 
   let err = $state("");
   let ok = $state("");
@@ -35,7 +36,7 @@
 
   async function saveBase() {
     const cur = newBase.trim().toUpperCase();
-    if (!cur) { err = "Escribe un código de moneda."; return; }
+    if (!isValidCurrency(cur)) { err = "La moneda debe ser 3 a 6 letras (USD, EUR…)."; return; }
     try {
       await api.setSetting("base_currency", cur);
       await refreshSettings();
@@ -47,7 +48,7 @@
   async function saveRate() {
     const cur = rCurrency.trim().toUpperCase();
     const rate = Number(rRate.replace(",", "."));
-    if (!cur) { err = "Escribe el código de la moneda."; return; }
+    if (!isValidCurrency(cur)) { err = "La moneda debe ser 3 a 6 letras (USD, EUR…)."; return; }
     if (!Number.isFinite(rate) || rate <= 0) { err = "La tasa debe ser un número mayor que cero."; return; }
     try {
       await api.setRate(cur, rate);
@@ -68,7 +69,10 @@
   }
 
   async function removeCat(id: number, name: string) {
-    if (!confirm(`¿Borrar la categoría "${name}"? Los movimientos quedarán sin categoría.`)) return;
+    if (
+      !(await askConfirm(`¿Borrar la categoría "${name}"? Los movimientos quedarán sin categoría.`))
+    )
+      return;
     err = "";
     try {
       await api.deleteCategory(id);
@@ -97,7 +101,13 @@
   }
 
   async function doRestore() {
-    if (!confirm("Restaurar un respaldo REEMPLAZA todos los datos actuales. ¿Continuar?")) return;
+    if (
+      !(await askConfirm(
+        "Restaurar un respaldo REEMPLAZA todos los datos actuales. ¿Continuar?",
+        "Restaurar",
+      ))
+    )
+      return;
     busy = true; err = ""; ok = "";
     try {
       await api.backupLoad();
@@ -141,7 +151,7 @@
               <td class="right">
                 <button
                   class="ghost"
-                  title="Editar tasa"
+                  aria-label="Editar tasa"
                   onclick={() => (rCurrency = r.currency, rRate = String(r.rate))}
                 >✏️</button>
               </td>
@@ -167,7 +177,7 @@
     {#each app.categories as c (c.id)}
       <span class="chip cat" style="border-color: {c.color}">
         {c.icon} {c.name}
-        <button class="ghost danger mini" title="Borrar" onclick={() => void removeCat(c.id, c.name)}>✕</button>
+        <button class="ghost danger mini" aria-label="Borrar categoría" onclick={() => void removeCat(c.id, c.name)}>✕</button>
       </span>
     {/each}
   </div>

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { amountToCents, errMsg } from "$lib/format";
-  import { app, loadApp } from "$lib/state.svelte";
+  import { api } from "#lib/api";
+  import { amountToCents, errMsg } from "#lib/format";
+  import { app, loadApp } from "#lib/state.svelte";
 
   let step = $state(1);
   let currency = $state("USD");

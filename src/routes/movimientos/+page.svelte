@@ -1,15 +1,18 @@
 <script lang="ts">
-  import { api } from "$lib/api";
+  import { api } from "#lib/api";
   import {
     amountToCents, centsToAmount, money, monthLabel, shiftMonth,
     todayISO, errMsg, dayLabel,
-  } from "$lib/format";
-  import { app, baseCurrency, refreshAccounts } from "$lib/state.svelte";
-  import type { TxnList, TxnRow } from "$lib/types";
+  } from "#lib/format";
+  import { app, baseCurrency, refreshAccounts } from "#lib/state.svelte";
+  import { askConfirm } from "#lib/ask";
+  import Modal from "#lib/components/Modal.svelte";
+  import type { TxnList, TxnRow } from "#lib/types";
 
   let list = $state<TxnList | null>(null);
   let err = $state("");
   let busy = $state(false);
+  let seq = $state(0); // guarda contra respuestas fuera de orden
 
   // filtros
   let fAccount = $state<number | null>(null);
@@ -18,9 +21,10 @@
   let fSearch = $state("");
 
   async function load() {
+    const my = ++seq;
     err = "";
     try {
-      list = await api.listTransactions({
+      const res = await api.listTransactions({
         month: app.month,
         account_id: fAccount,
         category_id: fCategory,
@@ -29,7 +33,10 @@
         limit: 300,
         offset: null,
       });
+      if (my !== seq) return; // llegó una respuesta más nueva
+      list = res;
     } catch (e) {
+      if (my !== seq) return;
       err = errMsg(e);
     }
   }
@@ -107,7 +114,7 @@
   }
 
   async function remove(t: TxnRow) {
-    if (!confirm(`¿Borrar el movimiento "${t.note || t.category_name || t.id}"?`)) return;
+    if (!(await askConfirm(`¿Borrar el movimiento "${t.note || t.category_name || t.id}"?`))) return;
     try {
       await api.deleteTransaction(t.id);
       await load();
@@ -128,8 +135,8 @@
     <p class="muted small">{monthLabel(app.month)}</p>
   </div>
   <div class="row">
-    <button onclick={() => move(-1)}>←</button>
-    <button onclick={() => move(1)}>→</button>
+    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     <button class="primary" onclick={() => openNew()}>+ Añadir</button>
   </div>
 </div>
@@ -189,8 +196,8 @@
                   {/if}
                 </td>
                 <td class="right">
-                  <button class="ghost" title="Editar" onclick={() => openEdit(t)}>✏️</button>
-                  <button class="ghost danger" title="Borrar" onclick={() => void remove(t)}>🗑️</button>
+                  <button class="ghost" aria-label="Editar movimiento" onclick={() => openEdit(t)}>✏️</button>
+                  <button class="ghost danger" aria-label="Borrar movimiento" onclick={() => void remove(t)}>🗑️</button>
                 </td>
               </tr>
             {/each}
@@ -201,11 +208,8 @@
   {/if}
 {/if}
 
-{#if open}
-  <dialog open>
-    <div class="dlg-body">
-      <h2>{editingId ? "Editar movimiento" : "Nuevo movimiento"}</h2>
-      <div class="grid">
+<Modal bind:open title={editingId ? "Editar movimiento" : "Nuevo movimiento"}>
+  <div class="grid">
         <div class="row">
           <button class="chip-btn" class:sel={fKind2 === "expense"} onclick={() => (fKind2 = "expense", fCat2 = expCats[0]?.id ?? null)}>Gasto</button>
           <button class="chip-btn" class:sel={fKind2 === "income"} onclick={() => (fKind2 = "income", fCat2 = incCats[0]?.id ?? null)}>Ingreso</button>
@@ -246,10 +250,8 @@
             {busy ? "Guardando…" : "Guardar"}
           </button>
         </div>
-      </div>
-    </div>
-  </dialog>
-{/if}
+  </div>
+</Modal>
 
 <style>
   .filters select, .filters input { width: auto; flex: 1; min-width: 130px; }

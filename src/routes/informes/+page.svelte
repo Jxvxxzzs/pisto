@@ -1,20 +1,25 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { money, monthLabel, shiftMonth, errMsg, monthLabel as ml } from "$lib/format";
-  import { app } from "$lib/state.svelte";
-  import type { Report } from "$lib/types";
+  import { api } from "#lib/api";
+  import { money, monthLabel, shiftMonth, errMsg, monthLabel as ml } from "#lib/format";
+  import { app } from "#lib/state.svelte";
+  import type { Report } from "#lib/types";
 
   let rep = $state<Report | null>(null);
   let monthsBack = $state(6);
   let err = $state("");
   let busy = $state(false);
   let csvMsg = $state("");
+  let seq = $state(0); // guarda contra respuestas fuera de orden
 
   async function load() {
+    const my = ++seq;
     err = "";
     try {
-      rep = await api.report(app.month, monthsBack);
+      const res = await api.report(app.month, monthsBack);
+      if (my !== seq) return;
+      rep = res;
     } catch (e) {
+      if (my !== seq) return;
       err = errMsg(e);
     }
   }
@@ -55,8 +60,8 @@
     <p class="muted small">{rep ? monthLabel(rep.month) : ""} · en {rep?.base_currency ?? ""}</p>
   </div>
   <div class="row">
-    <button onclick={() => move(-1)}>←</button>
-    <button onclick={() => move(1)}>→</button>
+    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     <select bind:value={monthsBack}>
       <option value={6}>Últimos 6 meses</option>
       <option value={12}>Últimos 12 meses</option>

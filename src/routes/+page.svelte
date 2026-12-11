@@ -1,18 +1,23 @@
 <script lang="ts">
-  import { api } from "$lib/api";
-  import { money, monthLabel, shiftMonth, dayLabel, errMsg } from "$lib/format";
-  import { app, baseCurrency } from "$lib/state.svelte";
-  import Onboarding from "$lib/components/Onboarding.svelte";
-  import type { Dashboard } from "$lib/types";
+  import { api } from "#lib/api";
+  import { money, monthLabel, shiftMonth, dayLabel, errMsg } from "#lib/format";
+  import { app, baseCurrency } from "#lib/state.svelte";
+  import Onboarding from "#lib/components/Onboarding.svelte";
+  import type { Dashboard } from "#lib/types";
 
   let data = $state<Dashboard | null>(null);
   let err = $state("");
+  let seq = $state(0); // guarda contra respuestas fuera de orden
 
   async function load() {
+    const my = ++seq;
     err = "";
     try {
-      data = await api.dashboard(app.month);
+      const res = await api.dashboard(app.month);
+      if (my !== seq) return;
+      data = res;
     } catch (e) {
+      if (my !== seq) return;
       err = errMsg(e);
     }
   }
@@ -43,7 +48,7 @@
     </div>
     <div class="row">
       <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-      <button onclick={() => app.month = shiftMonth(app.month, 0)} title="Mes actual">●</button>
+      <button onclick={() => app.month = shiftMonth(app.month, 0)} aria-label="Mes actual" title="Mes actual">●</button>
       <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     </div>
   </div>

@@ -1,8 +1,8 @@
 <script lang="ts">
   import "../app.css";
   import { page } from "$app/state";
-  import { app, loadApp } from "$lib/state.svelte";
-  import { monthLabel } from "$lib/format";
+  import { app, loadApp } from "#lib/state.svelte";
+  import { monthLabel } from "#lib/format";
 
   let { children } = $props();
 
