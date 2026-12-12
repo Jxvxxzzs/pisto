@@ -24,6 +24,8 @@ ahorro, varias monedas con tasas manuales, informes y exportación a CSV.
   cambio **manuales** — la app nunca consulta internet.
 - 📊 **Informes**: ingresos vs gastos, tasa de ahorro, gasto por categoría y
   tendencia de hasta 12 meses.
+- 🧾 **Importar recibos** (CSV de recibos-sv): de la foto del recibo al gasto
+  registrado, sin teclear.
 - ⬇ **Tus datos, tuyos**: exportación a CSV y respaldo/restauración en JSON.
 - 🇪🇸 **Interfaz completa en español**.
 
