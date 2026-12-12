@@ -1,8 +1,10 @@
 <script lang="ts">
   import { api } from "#lib/api";
   import { errMsg } from "#lib/format";
-  import { app, baseCurrency, refreshCategories, refreshRates, refreshSettings } from "#lib/state.svelte";
+  import { app, baseCurrency, refreshCategories, refreshRates, refreshSettings, refreshAccounts } from "#lib/state.svelte";
   import { askConfirm, isValidCurrency } from "#lib/ask";
+  import Modal from "#lib/components/Modal.svelte";
+  import type { ImportSummary } from "#lib/types";
 
   let err = $state("");
   let ok = $state("");
@@ -15,6 +17,33 @@
   // tasas
   let rCurrency = $state("");
   let rRate = $state("");
+
+  // importador de recibos (recibos-sv)
+  let importOpen = $state(false);
+  let importAcc = $state<number | null>(null);
+  let importRes = $state<ImportSummary | null>(null);
+  let importBusy = $state(false);
+  let importPath = $state("");
+
+  async function abrirImportador() {
+    err = ""; importRes = null;
+    const path = await api.elegirCsvRecibos();
+    if (!path) return;
+    importPath = path;
+    importAcc = app.accounts[0]?.id ?? null;
+    importOpen = true;
+  }
+
+  async function doImport() {
+    if (!importAcc) { err = "Elige la cuenta donde asentar los recibos."; return; }
+    busy = true; err = "";
+    try {
+      importRes = await api.importarRecibos(importPath, importAcc);
+      await refreshAccounts();
+    } catch (e) {
+      err = errMsg(e);
+    } finally { busy = false; }
+  }
 
   // categorías
   let cName = $state("");
@@ -205,8 +234,42 @@
     <button disabled={busy} onclick={() => void doCsv()}>⬇ Exportar CSV</button>
     <button disabled={busy} onclick={() => void doBackup()}>💾 Guardar respaldo</button>
     <button class="danger" disabled={busy} onclick={() => void doRestore()}>♻️ Restaurar respaldo</button>
+    <button disabled={busy} onclick={() => void abrirImportador()}>🧾 Importar recibos (CSV)</button>
   </div>
 </div>
+
+<Modal bind:open={importOpen} title="Importar recibos de recibos-sv">
+  <div class="grid">
+    <p class="small muted">
+      CSV generado por recibos-sv: cada fila válida se convierte en un gasto
+      con la fecha y el total del recibo. Los duplicados se omiten.
+    </p>
+    {#if importAcc === null || app.accounts.length === 0}
+      <p class="error-box">Primero <a href="/cuentas">crea una cuenta</a>.</p>
+    {:else}
+      <div>
+        <label for="imp-acc">Cuenta a asentar</label>
+        <select id="imp-acc" bind:value={importAcc}>
+          {#each app.accounts as a (a.id)}<option value={a.id}>{a.name} ({a.currency})</option>{/each}
+        </select>
+      </div>
+    {/if}
+    {#if importRes}
+      <div class="card ok-box small">
+        Filas: {importRes.filas} · Insertados: {importRes.insertados} ·
+        Duplicados: {importRes.duplicados} · Inválidos: {importRes.invalidos}
+      </div>
+    {/if}
+    <div class="row spread">
+      <button class="ghost" onclick={() => (importOpen = false)}>Cerrar</button>
+      <button
+        class="primary"
+        disabled={busy || importAcc === null || importRes !== null}
+        onclick={() => void doImport()}
+      >{busy ? "Importando…" : "Importar"}</button>
+    </div>
+  </div>
+</Modal>
 
 <div class="card mt2 about">
   <h2>Acerca de Pisto</h2>

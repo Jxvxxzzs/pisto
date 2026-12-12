@@ -56,6 +56,7 @@ pub fn run() {
             commands::get_settings,
             commands::set_setting,
             commands::export_csv,
+            commands::importar_recibos,
             commands::backup_save,
             commands::backup_load,
             commands::db_path,

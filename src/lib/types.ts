@@ -159,6 +159,13 @@ export interface Report {
   trend: MonthPoint[];
 }
 
+export interface ImportSummary {
+  filas: number;
+  insertados: number;
+  duplicados: number;
+  invalidos: number;
+}
+
 export interface Bootstrap {
   settings: Record<string, string>;
   accounts: AccountRow[];

@@ -97,6 +97,22 @@ export const api = {
     return invoke<string>("export_csv", { path, month });
   },
 
+  importarRecibos: (path: string, account_id: number) =>
+    invoke<import("./types").ImportSummary>("importar_recibos", {
+      path,
+      accountId: account_id,
+    }),
+
+  elegirCsvRecibos: async (): Promise<string | null> => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const p = await open({
+      title: "Elegir CSV de recibos (recibos-sv)",
+      multiple: false,
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+    return (p as string) ?? null;
+  },
+
   backupSave: async () => {
     const path = await saveBackupDialog();
     return invoke<string>("backup_save", { path });

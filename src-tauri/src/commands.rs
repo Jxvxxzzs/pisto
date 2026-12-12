@@ -235,6 +235,16 @@ pub fn export_csv(state: State<'_, Db>, path: String, month: Option<String>) -> 
 }
 
 #[tauri::command]
+pub fn importar_recibos(
+    state: State<'_, Db>,
+    path: String,
+    account_id: i64,
+) -> Result<ImportSummary, AppError> {
+    let conn = state.conn.lock().map_err(poisoned)?;
+    db::importar_recibos(&conn, &path, account_id)
+}
+
+#[tauri::command]
 pub fn backup_save(state: State<'_, Db>, path: String) -> Result<String, AppError> {
     let conn = state.conn.lock().map_err(poisoned)?;
     let json = db::backup_json(&conn)?;

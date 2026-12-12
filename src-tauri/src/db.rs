@@ -1052,6 +1052,107 @@ pub fn dashboard(conn: &Connection, month: &str) -> Result<Dashboard, AppError> 
 
 // ---------------------------------------------------------------- export / backup
 
+/// Importa recibos exportados por recibos-sv (CSV con `;`).
+/// Cabecera esperada: fecha;comercio;NIT;tipo_doc;iva;fovial;total;...
+/// Crea un gasto por fila válida en la cuenta indicada; salta duplicados
+/// (misma fecha + monto + nota) y filas sin fecha o total.
+pub fn importar_recibos(
+    conn: &Connection,
+    path: &str,
+    account_id: i64,
+) -> Result<ImportSummary, AppError> {
+    let existe: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM accounts WHERE id = ?1",
+        params![account_id],
+        |r| r.get(0),
+    )?;
+    if existe == 0 {
+        return Err(AppError::msg("La cuenta indicada no existe"));
+    }
+    let categoria: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM categories WHERE kind = 'expense' AND name = 'Otros gastos'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+
+    let mut rdr = csv::ReaderBuilder::new()
+        .delimiter(b';')
+        .flexible(true)
+        .from_path(Path::new(path))
+        .map_err(|e| AppError::msg(format!("No se pudo abrir el CSV: {e}")))?;
+
+    let mut res = ImportSummary { filas: 0, insertados: 0, duplicados: 0, invalidos: 0 };
+    for fila in rdr.records() {
+        res.filas += 1;
+        let Ok(rec) = fila else { res.invalidos += 1; continue };
+        let get = |i: usize| rec.get(i).map(str::trim).unwrap_or("");
+        let fecha = get(0);
+        let comercio = get(1);
+        let nit_txt = get(2);
+        let total_txt = get(6);
+
+        let Ok(fecha_norm) = NaiveDate::parse_from_str(fecha, "%Y-%m-%d") else {
+            res.invalidos += 1;
+            continue;
+        };
+        let Some(total_cents) = a_centavos(total_txt) else {
+            res.invalidos += 1;
+            continue;
+        };
+        if total_cents <= 0 {
+            res.invalidos += 1;
+            continue;
+        }
+        let note = match (comercio.is_empty(), nit_txt.is_empty()) {
+            (false, false) => format!("{comercio} (recibo NIT {nit_txt})"),
+            (false, true) => comercio.to_string(),
+            (true, _) => "Recibo importado".to_string(),
+        };
+
+        let ya_existe: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM transactions
+             WHERE account_id = ?1 AND kind = 'expense' AND occurred_on = ?2
+               AND amount_cents = ?3 AND note = ?4",
+            params![account_id, fecha_norm.format("%Y-%m-%d").to_string(), total_cents, note],
+            |r| r.get(0),
+        )?;
+        if ya_existe > 0 {
+            res.duplicados += 1;
+            continue;
+        }
+
+        let input = TxnInput {
+            account_id,
+            category_id: categoria,
+            kind: "expense".to_string(),
+            amount_cents: total_cents,
+            rate: None,
+            note: Some(note),
+            occurred_on: fecha_norm.format("%Y-%m-%d").to_string(),
+        };
+        create_transaction(conn, &input)?;
+        res.insertados += 1;
+    }
+    Ok(res)
+}
+
+/// "$1,234.56" / "23.75" -> centavos i64 (formato USD de recibos-sv).
+fn a_centavos(txt: &str) -> Option<i64> {
+    let s: String = txt.chars().filter(|c| !c.is_whitespace()).collect();
+    let s = s.replace(',', "");
+    if s.is_empty() {
+        return None;
+    }
+    let v: f64 = s.trim_start_matches('$').parse().ok()?;
+    if !v.is_finite() {
+        return None;
+    }
+    Some((v * 100.0).round() as i64)
+}
+
 pub fn csv_export(conn: &Connection, month: Option<&str>) -> Result<String, AppError> {
     // Sin límite: la exportación debe incluir todos los movimientos.
     let f = TxnFilter {
@@ -1290,6 +1391,61 @@ pub fn bootstrap(conn: &Connection) -> Result<Bootstrap, AppError> {
         categories: list_categories(conn)?,
         rates: list_rates(conn)?,
     })
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::*;
+
+    #[test]
+    fn importador_recibos_inserta_duplica_y_descarta() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        let acc = create_account(&conn, "Efectivo", "cash", "USD", 10000, "#0f5c4c").unwrap();
+        let acc_id = acc.account.id;
+        create_category(&conn, "Otros gastos", "expense", "#6b7280", "🛒").unwrap();
+
+        let csv = "fecha;comercio;NIT;tipo_doc;iva;fovial;total;confianza;archivo;avisos\n\
+                   2026-12-05;DESPENSA DON BOSCO;0614-050707-104-8;consumidor_final;2.73;;23.75;0.93;a.png;[]\n\
+                   2026-12-04;GASOLINERA PUMA;0614-090291-107-1;credito_fiscal;1.63;0.20;14.33;0.92;b.png;[]\n\
+                   ;SIN FECHA;;;0.00;;9.99;0.90;c.png;[]\n\
+                   2026-12-06;SIN TOTAL;;;0.00;;no-numero;0.90;d.png;[]\n";
+        let dir = std::env::temp_dir().join("pisto-test-import.csv");
+        std::fs::write(&dir, csv).unwrap();
+
+        let r1 = importar_recibos(&conn, dir.to_str().unwrap(), acc_id).unwrap();
+        assert_eq!(r1.filas, 4);
+        assert_eq!(r1.insertados, 2);
+        assert_eq!(r1.invalidos, 2);
+        assert_eq!(r1.duplicados, 0);
+
+        // Reimportar: los 2 validos ya existen -> duplicados, no inserta de nuevo
+        let r2 = importar_recibos(&conn, dir.to_str().unwrap(), acc_id).unwrap();
+        assert_eq!(r2.insertados, 0);
+        assert_eq!(r2.duplicados, 2);
+
+        let list = list_transactions(
+            &conn,
+            &TxnFilter { account_id: Some(acc_id), ..Default::default() },
+        )
+        .unwrap();
+        assert_eq!(list.total, 2);
+        let nota = &list.rows[0].note;
+        assert!(nota.contains("DESPENSA DON BOSCO") && nota.contains("0614-050707-104-8"));
+
+        // Cuenta inexistente -> error claro
+        assert!(importar_recibos(&conn, dir.to_str().unwrap(), 999).is_err());
+        std::fs::remove_file(&dir).ok();
+    }
+
+    #[test]
+    fn a_centavos_formatos_usd() {
+        assert_eq!(a_centavos("$1,234.56"), Some(123456));
+        assert_eq!(a_centavos("23.75"), Some(2375));
+        assert_eq!(a_centavos("0.20"), Some(20));
+        assert_eq!(a_centavos(""), None);
+        assert_eq!(a_centavos("abc"), None);
+    }
 }
 
 #[cfg(test)]

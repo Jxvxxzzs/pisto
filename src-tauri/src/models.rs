@@ -196,6 +196,14 @@ pub struct Bootstrap {
     pub rates: Vec<Rate>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ImportSummary {
+    pub filas: i64,
+    pub insertados: i64,
+    pub duplicados: i64,
+    pub invalidos: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Backup {
     pub app: String,
