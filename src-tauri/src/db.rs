@@ -1071,7 +1071,10 @@ pub fn importar_recibos(
     }
     let categoria: Option<i64> = conn
         .query_row(
-            "SELECT id FROM categories WHERE kind = 'expense' AND name = 'Otros gastos'",
+            "SELECT id FROM categories WHERE kind = 'expense'
+               AND name IN ('Otros gastos', 'Otros')
+             ORDER BY CASE name WHEN 'Otros gastos' THEN 0 ELSE 1 END
+             LIMIT 1",
             [],
             |r| r.get(0),
         )
@@ -1140,8 +1143,16 @@ pub fn importar_recibos(
 }
 
 /// "$1,234.56" / "23.75" -> centavos i64 (formato USD de recibos-sv).
+/// Rechaza cadenas con coma decimal ambigua ("23,75") para no corromper
+/// montos en silencio: recibos-sv siempre emite punto decimal.
 fn a_centavos(txt: &str) -> Option<i64> {
     let s: String = txt.chars().filter(|c| !c.is_whitespace()).collect();
+    if !s.contains('.') && s.contains(',') {
+        let after = s.rsplit(',').next().unwrap_or("");
+        if after.len() <= 2 {
+            return None; // probable coma decimal, no separador de miles
+        }
+    }
     let s = s.replace(',', "");
     if s.is_empty() {
         return None;

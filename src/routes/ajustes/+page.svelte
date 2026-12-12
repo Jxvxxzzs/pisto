@@ -24,9 +24,10 @@
   let importRes = $state<ImportSummary | null>(null);
   let importBusy = $state(false);
   let importPath = $state("");
+  let importErr = $state("");
 
   async function abrirImportador() {
-    err = ""; importRes = null;
+    err = ""; importRes = null; importErr = "";
     const path = await api.elegirCsvRecibos();
     if (!path) return;
     importPath = path;
@@ -35,13 +36,13 @@
   }
 
   async function doImport() {
-    if (!importAcc) { err = "Elige la cuenta donde asentar los recibos."; return; }
-    busy = true; err = "";
+    if (!importAcc) { importErr = "Elige la cuenta donde asentar los recibos."; return; }
+    busy = true; importErr = "";
     try {
       importRes = await api.importarRecibos(importPath, importAcc);
       await refreshAccounts();
     } catch (e) {
-      err = errMsg(e);
+      importErr = errMsg(e);
     } finally { busy = false; }
   }
 
@@ -243,7 +244,19 @@
     <p class="small muted">
       CSV generado por recibos-sv: cada fila válida se convierte en un gasto
       con la fecha y el total del recibo. Los duplicados se omiten.
+      Archivo: <code>{importPath.split("\\").pop() || importPath}</code>
     </p>
+    {#if importAcc !== null}
+      {@const acc = app.accounts.find((a) => a.id === importAcc)}
+      {#if acc && acc.currency !== baseCurrency()}
+        <div class="error-box">
+          ⚠ La cuenta está en {acc.currency} pero los recibos están en USD
+          (se convertirá con la tasa {acc.currency}→{baseCurrency()}).
+          Recomendado: usa una cuenta en USD.
+        </div>
+      {/if}
+    {/if}
+    {#if importErr}<div class="error-box">{importErr}</div>{/if}
     {#if importAcc === null || app.accounts.length === 0}
       <p class="error-box">Primero <a href="/cuentas">crea una cuenta</a>.</p>
     {:else}
