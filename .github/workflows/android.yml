@@ -38,6 +38,25 @@ jobs:
       - name: Inicializar proyecto Android
         run: npm run tauri android init
 
+      - name: Preservar puente IPC (R8/ProGuard)
+        run: |
+          cat > src-tauri/gen/android/app/proguard-ipc.pro <<'EOF'
+          -keep class app.rustwebview.** { *; }
+          -keep class app.tauri.** { *; }
+          -keepclassmembers class * {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          -keepclassmembers class * {
+              @com.fasterxml.jackson.annotation.JsonProperty <fields>;
+          }
+          -dontwarn app.rustwebview.**
+          -dontwarn app.tauri.**
+          EOF
+          # Desactivar la optimización R8 del release: rompe el puente IPC de
+          # wry y los comandos con argumentos pierden sus valores (error 500).
+          perl -0pi -e 's/enable = true/enable = false/' src-tauri/gen/android/app/build.gradle.kts
+          grep -n "enable = false" src-tauri/gen/android/app/build.gradle.kts
+
       - name: Compilar APK (arm64)
         run: npm run tauri android build -- --target aarch64 --apk
 
