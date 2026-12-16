@@ -46,10 +46,10 @@
       <h1>{monthLabel(data.month)}</h1>
       <p class="muted small">Resumen de tus finanzas en {baseCurrency()}</p>
     </div>
-    <div class="row">
-      <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-      <button onclick={() => app.month = shiftMonth(app.month, 0)} aria-label="Mes actual" title="Mes actual">●</button>
-      <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
+    <div class="row controls">
+      <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+      <button class="ghost" onclick={() => app.month = shiftMonth(app.month, 0)} aria-label="Mes actual" title="Mes actual">●</button>
+      <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     </div>
   </div>
 
@@ -57,32 +57,34 @@
 
   <div class="grid cards">
     <div class="card">
-      <div class="muted small">Ingresos</div>
+      <div class="kicker">Ingresos del mes</div>
       <div class="big amount-pos">{money(data.income_cents, data.base_currency)}</div>
-      <div class="small muted">antes: {money(data.prev_income_cents, data.base_currency)}</div>
+      <div class="small muted">Mes anterior: {money(data.prev_income_cents, data.base_currency)}</div>
     </div>
     <div class="card">
-      <div class="muted small">Gastos</div>
+      <div class="kicker">Gastos del mes</div>
       <div class="big amount-neg">{money(data.expense_cents, data.base_currency)}</div>
-      <div class="small muted">antes: {money(data.prev_expense_cents, data.base_currency)}</div>
+      <div class="small muted">Mes anterior: {money(data.prev_expense_cents, data.base_currency)}</div>
     </div>
     <div class="card">
-      <div class="muted small">Balance del mes</div>
+      <div class="kicker">Balance del mes</div>
       <div class="big" class:amount-pos={data.net_cents >= 0} class:amount-neg={data.net_cents < 0}>
         {money(data.net_cents, data.base_currency)}
       </div>
       <div class="small muted">{data.txn_count} movimientos</div>
     </div>
     <div class="card safe">
-      <div class="muted small">Seguro para gastar</div>
+      <div class="kicker">Seguro para gastar</div>
       <div class="big">{money(data.safe_to_spend_cents, data.base_currency)}</div>
-      <div class="small muted">proyección: {money(data.projected_cents, data.base_currency)}</div>
+      <div class="small muted">Proyección: {money(data.projected_cents, data.base_currency)}</div>
     </div>
   </div>
 
   <div class="grid two">
     <div class="card">
-      <h2>Gasto por día</h2>
+      <div class="card-head">
+        <h2>Gasto por día</h2>
+      </div>
       {#if data.daily.length === 0}
         <p class="empty">Sin movimientos este mes.</p>
       {:else}
@@ -100,7 +102,9 @@
     </div>
 
     <div class="card">
-      <h2>Presupuestos del mes</h2>
+      <div class="card-head">
+        <h2>Presupuestos del mes</h2>
+      </div>
       {#if data.budgets.length === 0}
         <p class="empty">
           Sin presupuestos.
@@ -132,7 +136,9 @@
 
   <div class="grid two">
     <div class="card">
-      <h2>Mayores categorías</h2>
+      <div class="card-head">
+        <h2>Mayores categorías</h2>
+      </div>
       {#if data.categories.length === 0}
         <p class="empty">Aún no hay gastos registrados.</p>
       {:else}
@@ -151,9 +157,9 @@
     </div>
 
     <div class="card">
-      <div class="spread">
+      <div class="card-head spread">
         <h2>Últimos movimientos</h2>
-        <a class="small" href="/movimientos">Ver todo</a>
+        <a class="small ghost" href="/movimientos">Ver todo</a>
       </div>
       {#if data.recent.length === 0}
         <p class="empty">
@@ -189,29 +195,39 @@
 {/if}
 
 <style>
-  .cards { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-  .big { font-size: 1.45rem; font-weight: 700; margin-top: .15rem; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .big { font-size: 1.5rem; font-weight: 700; margin-top: 0.15rem; }
   .safe { border-top: 3px solid var(--accent); }
   .two { grid-template-columns: 1fr 1fr; }
   @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+
+  .kicker { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .card-head h2 { font-size: 1rem; margin: 0; }
+  .card-head a.ghost { font-size: 0.78rem; padding: 0.2rem 0.5rem; min-height: auto; }
+
+  .controls { gap: 0.4rem; }
+  .controls button { min-height: 36px; padding: 0 0.7rem; font-size: 1.1rem; }
+
   .days {
     display: flex;
-    gap: 3px;
+    gap: 4px;
     align-items: flex-end;
-    height: 120px;
-    margin-top: .6rem;
+    height: 110px;
+    margin-top: 0.6rem;
   }
   .day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; }
   .bar.vert { flex: 1; width: 100%; display: flex; align-items: flex-end; }
   .bar.vert > span { width: 100%; background: var(--brand); min-height: 2px; }
-  .dl { font-size: .62rem; }
-  .brow { margin-bottom: .7rem; }
+  .dl { font-size: 0.65rem; }
+
+  .brow { margin-bottom: 0.7rem; }
   .dot {
     display: inline-block;
     width: 9px; height: 9px;
     border-radius: 50%;
-    margin-right: 2px;
+    margin-right: 6px;
   }
   .right { text-align: right; white-space: nowrap; }
-  .goals { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+  .goals { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
 </style>

@@ -151,7 +151,7 @@
 
 <h1>Ajustes</h1>
 {#if err}<div class="error-box">{err}</div>{/if}
-{#if ok}<div class="card ok-box small">{ok}</div>{/if}
+{#if ok}<div class="card ok-box">{ok}</div>{/if}
 
 <div class="grid two">
   <div class="card">
@@ -159,8 +159,8 @@
     <p class="muted small">Moneda en la que se muestran todos los totales.</p>
     <div class="row">
       <span class="chip">Actual: {baseCurrency()}</span>
-      <input bind:value={newBase} placeholder="USD" maxlength="6" style="width: 100px" />
-      <button onclick={() => void saveBase()}>Cambiar</button>
+      <input bind:value={newBase} placeholder="USD" maxlength="6" style="width: 110px" />
+      <button class="primary" onclick={() => void saveBase()}>Cambiar</button>
     </div>
   </div>
 
@@ -191,15 +191,15 @@
       </table>
     {/if}
     <div class="row mt">
-      <input bind:value={rCurrency} placeholder="Moneda (EUR)" maxlength="6" style="width: 110px" />
-      <input bind:value={rRate} placeholder="Tasa" inputmode="decimal" style="width: 90px" />
+      <input bind:value={rCurrency} placeholder="Moneda (EUR)" maxlength="6" style="width: 120px" />
+      <input bind:value={rRate} placeholder="Tasa" inputmode="decimal" style="width: 100px" />
       <button class="primary" onclick={() => void saveRate()}>Guardar tasa</button>
     </div>
   </div>
 </div>
 
 <div class="card mt2">
-  <div class="spread">
+  <div class="card-head spread">
     <h2>Categorías</h2>
     <span class="small muted">{app.categories.length} en total</span>
   </div>
@@ -226,7 +226,9 @@
 </div>
 
 <div class="card mt2">
-  <h2>Datos</h2>
+  <div class="card-head">
+    <h2>Datos</h2>
+  </div>
   <p class="muted small">
     Todo vive en tu computadora. Haz respaldos con frecuencia.
   </p>
@@ -234,7 +236,7 @@
   <div class="row">
     <button disabled={busy} onclick={() => void doCsv()}>⬇ Exportar CSV</button>
     <button disabled={busy} onclick={() => void doBackup()}>💾 Guardar respaldo</button>
-    <button class="danger" disabled={busy} onclick={() => void doRestore()}>♻️ Restaurar respaldo</button>
+    <button class="ghost danger" disabled={busy} onclick={() => void doRestore()}>♻️ Restaurar respaldo</button>
     <button disabled={busy} onclick={() => void abrirImportador()}>🧾 Importar recibos (CSV)</button>
   </div>
 </div>
@@ -268,12 +270,12 @@
       </div>
     {/if}
     {#if importRes}
-      <div class="card ok-box small">
+      <div class="card ok-box">
         Filas: {importRes.filas} · Insertados: {importRes.insertados} ·
         Duplicados: {importRes.duplicados} · Inválidos: {importRes.invalidos}
       </div>
     {/if}
-    <div class="row spread">
+    <div class="row spread acciones">
       <button class="ghost" onclick={() => (importOpen = false)}>Cerrar</button>
       <button
         class="primary"
@@ -285,7 +287,9 @@
 </Modal>
 
 <div class="card mt2 about">
-  <h2>Acerca de Pisto</h2>
+  <div class="card-head">
+    <h2>Acerca de Pisto</h2>
+  </div>
   <p class="small muted">
     Finanzas personales locales para El Salvador y Latinoamérica.
     Sin banco, sin anuncios, sin cuentas y sin internet: tus datos son tuyos.
@@ -294,14 +298,17 @@
 </div>
 
 <style>
-  .two { grid-template-columns: 1fr 1fr; margin-bottom: .8rem; }
+  .two { grid-template-columns: 1fr 1fr; margin-bottom: 0.8rem; }
   @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
-  .mt { margin-top: .6rem; }
-  .mt2 { margin-top: .8rem; }
-  .ok-box { border-left: 4px solid var(--ok); margin-bottom: .8rem; word-break: break-all; }
+  .mt { margin-top: 0.6rem; }
+  .mt2 { margin-top: 0.8rem; }
+  .ok-box { border-left: 4px solid var(--ok); margin-bottom: 0.8rem; word-break: break-all; }
   .right { text-align: right; }
-  .chips { gap: .4rem; }
-  .cat { gap: .1rem; }
-  .mini { padding: 0 .25rem; font-size: .75rem; }
-  .mono { font-family: Consolas, monospace; word-break: break-all; }
+  .chips { gap: 0.4rem; }
+  .cat { gap: 0.1rem; }
+  .mini { padding: 0 0.25rem; font-size: 0.75rem; }
+  .mono { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .card-head h2 { font-size: 1rem; margin: 0; }
+  .about { border-top: 1px solid var(--line); padding-top: 0.6rem; }
 </style>

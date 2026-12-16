@@ -47,7 +47,7 @@
 
   {#if step === 1}
     <h2>¿Con qué moneda administras?</h2>
-    <div class="row">
+    <div class="row chips">
       {#each COMMON as c (c)}
         <button class="chip-btn" class:sel={currency === c} onclick={() => (currency = c)}>
           {c}
@@ -65,7 +65,7 @@
           onchange={(e) => (currency = e.currentTarget.value.toUpperCase())}
         />
       </div>
-      <div class="spread">
+      <div class="spread acciones">
         <span class="muted">Podrás cambiar esto luego en Ajustes.</span>
         <button class="primary" onclick={() => (step = 2)}>Siguiente</button>
       </div>
@@ -82,7 +82,7 @@
         <input id="acc-init" bind:value={initial} inputmode="decimal" placeholder="0.00" />
       </div>
       {#if err}<div class="error-box">{err}</div>{/if}
-      <div class="row spread">
+      <div class="row spread acciones">
         <button class="ghost" onclick={() => (step = 1)}>Atrás</button>
         <button class="primary" disabled={busy} onclick={() => void finish()}>
           {busy ? "Creando…" : "Empezar a usar Pisto"}
@@ -94,14 +94,17 @@
 
 <style>
   .onb { max-width: 520px; margin: 8vh auto 0; }
+  .chips { gap: 0.5rem; flex-wrap: wrap; }
   .chip-btn {
     border-radius: 999px;
-    padding: .35rem .8rem;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.9rem;
   }
   .chip-btn.sel {
     background: var(--brand);
     color: var(--brand-ink);
     border-color: var(--brand);
   }
-  .mt { margin-top: .8rem; }
+  .mt { margin-top: 0.8rem; }
+  .acciones { gap: 0.6rem; }
 </style>

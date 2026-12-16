@@ -113,9 +113,9 @@
 </div>
 
 {#if missingRates.length > 0}
-  <div class="card warn-box small">
+  <div class="card warn-box">
     Hay cuentas en {missingRates.join(", ")} pero falta la tasa de cambio.
-    <a href="/ajustes">Definir tasas</a>
+    <a href="/ajustes" class="small">Definir tasas</a>
   </div>
 {/if}
 
@@ -128,7 +128,7 @@
     {#each app.accounts as a (a.id)}
       <div class="card acc" style="border-top: 3px solid {a.color}">
         <div class="spread">
-          <h2>{kindIcon(a.kind)} {a.name}</h2>
+          <h2 style="font-size:0.95rem">{kindIcon(a.kind)} {a.name}</h2>
           <span class="chip">{a.currency}</span>
         </div>
         <div class="small muted">{kindLabel(a.kind)}</div>
@@ -145,8 +145,8 @@
           · {a.txn_count} movimientos
         </div>
         <div class="row mt">
-          <button onclick={() => openEdit(a)}>Editar</button>
-          <button class="danger" onclick={() => void remove(a)}>Borrar</button>
+          <button class="ghost" onclick={() => openEdit(a)}>Editar</button>
+          <button class="ghost danger" onclick={() => void remove(a)}>Borrar</button>
         </div>
       </div>
     {/each}
@@ -181,7 +181,7 @@
     </div>
     <div>
       <span class="lbl">Color</span>
-      <div class="row">
+      <div class="row swatches">
         {#each COLORS as c, i (c)}
           <button
             class="swatch" class:sel={aColor === c}
@@ -192,7 +192,7 @@
       </div>
     </div>
     {#if formErr}<div class="error-box">{formErr}</div>{/if}
-    <div class="row spread">
+    <div class="row spread acciones">
       <button class="ghost" onclick={() => (open = false)}>Cancelar</button>
       <button class="primary" disabled={busy} onclick={() => void save()}>
         {busy ? "Guardando…" : "Guardar"}
@@ -203,12 +203,13 @@
 
 <style>
   .cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-  .bal { font-size: 1.4rem; font-weight: 700; margin: .3rem 0; }
-  .mt { margin-top: .5rem; }
-  .mt2 { margin-top: .8rem; display: flex; justify-content: space-between; align-items: center; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
-  .warn-box { border-left: 4px solid var(--accent); margin-bottom: .8rem; }
-  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
-  .lbl { font-size: .85rem; color: var(--muted); display: block; margin-bottom: .2rem; }
-  .swatch.sel { border-color: var(--ink); }
+  .bal { font-size: 1.4rem; font-weight: 700; margin: 0.3rem 0; }
+  .mt { margin-top: 0.5rem; }
+  .mt2 { margin-top: 0.8rem; display: flex; justify-content: space-between; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  .warn-box { border-left: 4px solid var(--accent); margin-bottom: 0.8rem; }
+  .swatches { gap: 0.5rem; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+  .lbl { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 0.2rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .swatch.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
 </style>

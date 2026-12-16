@@ -134,9 +134,9 @@
     <h1>Movimientos</h1>
     <p class="muted small">{monthLabel(app.month)}</p>
   </div>
-  <div class="row">
-    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
+  <div class="row controls">
+    <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     <button class="primary" onclick={() => openNew()}>+ Añadir</button>
   </div>
 </div>
@@ -184,8 +184,7 @@
               <tr>
                 <td class="small muted">{dayLabel(t.occurred_on)}</td>
                 <td>
-                  {t.category_icon ?? "•"}
-                  {t.note || t.category_name || "Sin categoría"}
+                  {t.category_icon ?? "•"} {t.note || t.category_name || "Sin categoría"}
                   {#if t.category_name}<span class="small muted">· {t.category_name}</span>{/if}
                 </td>
                 <td class="small">{t.account_name}</td>
@@ -195,7 +194,7 @@
                     <span class="small muted">({money(t.amount_cents, t.account_currency)})</span>
                   {/if}
                 </td>
-                <td class="right">
+                <td class="right actions">
                   <button class="ghost" aria-label="Editar movimiento" onclick={() => openEdit(t)}>✏️</button>
                   <button class="ghost danger" aria-label="Borrar movimiento" onclick={() => void remove(t)}>🗑️</button>
                 </td>
@@ -210,54 +209,57 @@
 
 <Modal bind:open title={editingId ? "Editar movimiento" : "Nuevo movimiento"}>
   <div class="grid">
-        <div class="row">
-          <button class="chip-btn" class:sel={fKind2 === "expense"} onclick={() => (fKind2 = "expense", fCat2 = expCats[0]?.id ?? null)}>Gasto</button>
-          <button class="chip-btn" class:sel={fKind2 === "income"} onclick={() => (fKind2 = "income", fCat2 = incCats[0]?.id ?? null)}>Ingreso</button>
-        </div>
-        <div class="grid2">
-          <div>
-            <label for="tx-amt">Monto</label>
-            <input id="tx-amt" bind:value={fAmt} inputmode="decimal" placeholder="0.00" />
-          </div>
-          <div>
-            <label for="tx-date">Fecha</label>
-            <input id="tx-date" type="date" bind:value={fDate} />
-          </div>
-        </div>
-        <div class="grid2">
-          <div>
-            <label for="tx-acc">Cuenta</label>
-            <select id="tx-acc" bind:value={fAcc2}>
-              {#each app.accounts as a (a.id)}<option value={a.id}>{a.name} ({a.currency})</option>{/each}
-            </select>
-          </div>
-          <div>
-            <label for="tx-cat">Categoría</label>
-            <select id="tx-cat" bind:value={fCat2}>
-              <option value={null}>Sin categoría</option>
-              {#each formCats as c (c.id)}<option value={c.id}>{c.icon} {c.name}</option>{/each}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label for="tx-note">Nota</label>
-          <input id="tx-note" bind:value={fNote} placeholder="Opcional" />
-        </div>
-        {#if formErr}<div class="error-box">{formErr}</div>{/if}
-        <div class="row spread">
-          <button class="ghost" onclick={() => (open = false)}>Cancelar</button>
-          <button class="primary" disabled={busy} onclick={() => void save()}>
-            {busy ? "Guardando…" : "Guardar"}
-          </button>
-        </div>
+    <div class="row kind-row">
+      <button class="chip-btn" class:sel={fKind2 === "expense"} onclick={() => (fKind2 = "expense", fCat2 = expCats[0]?.id ?? null)}>Gasto</button>
+      <button class="chip-btn" class:sel={fKind2 === "income"} onclick={() => (fKind2 = "income", fCat2 = incCats[0]?.id ?? null)}>Ingreso</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <label for="tx-amt">Monto</label>
+        <input id="tx-amt" bind:value={fAmt} inputmode="decimal" placeholder="0.00" />
+      </div>
+      <div>
+        <label for="tx-date">Fecha</label>
+        <input id="tx-date" type="date" bind:value={fDate} />
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label for="tx-acc">Cuenta</label>
+        <select id="tx-acc" bind:value={fAcc2}>
+          {#each app.accounts as a (a.id)}<option value={a.id}>{a.name} ({a.currency})</option>{/each}
+        </select>
+      </div>
+      <div>
+        <label for="tx-cat">Categoría</label>
+        <select id="tx-cat" bind:value={fCat2}>
+          <option value={null}>Sin categoría</option>
+          {#each formCats as c (c.id)}<option value={c.id}>{c.icon} {c.name}</option>{/each}
+        </select>
+      </div>
+    </div>
+    <div>
+      <label for="tx-note">Nota</label>
+      <input id="tx-note" bind:value={fNote} placeholder="Opcional" />
+    </div>
+    {#if formErr}<div class="error-box">{formErr}</div>{/if}
+    <div class="row spread acciones">
+      <button class="ghost" onclick={() => (open = false)}>Cancelar</button>
+      <button class="primary" disabled={busy} onclick={() => void save()}>
+        {busy ? "Guardando…" : "Guardar"}
+      </button>
+    </div>
   </div>
 </Modal>
 
 <style>
   .filters select, .filters input { width: auto; flex: 1; min-width: 130px; }
-  .totals { margin: .6rem .2rem; gap: 1.2rem; }
+  .controls { gap: 0.4rem; }
+  .controls button { min-height: 36px; padding: 0 0.7rem; font-size: 1.1rem; }
+  .totals { margin: 0.6rem 0.2rem; gap: 1.2rem; }
   .right { text-align: right; white-space: nowrap; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
-  .chip-btn { border-radius: 999px; padding: .3rem .9rem; }
+  .actions button { min-height: 34px; padding: 0 0.6rem; font-size: 1rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  .chip-btn { border-radius: 999px; padding: 0.3rem 0.9rem; }
   .chip-btn.sel { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 </style>

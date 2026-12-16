@@ -120,7 +120,7 @@
       <div class="card goal" style="border-top: 3px solid {g.color}">
         <div class="spread">
           <h2>{g.name}</h2>
-          <span class="chip" class:ok-chip={g.pct >= 100}>{Math.round(g.pct)}%</span>
+          <span class="chip" class:sel={g.pct >= 100}>{Math.round(g.pct)}%</span>
         </div>
         <div class="bar"><span style="width: {Math.min(100, Math.round(g.pct))}%; background: {g.color}"></span></div>
         <div class="row small muted spread mt">
