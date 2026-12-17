@@ -49,6 +49,8 @@ jobs:
           cat > src-tauri/gen/android/app/proguard-ipc.pro <<'EOF'
           -keep class app.rustwebview.** { *; }
           -keep class app.tauri.** { *; }
+          -keep class com.tauri.** { *; }
+          -keep class wry.** { *; }
           -keepclassmembers class * {
               @android.webkit.JavascriptInterface <methods>;
           }
@@ -57,11 +59,25 @@ jobs:
           }
           -dontwarn app.rustwebview.**
           -dontwarn app.tauri.**
+          -dontwarn wry.**
+          -dontwarn com.tauri.**
           EOF
           # Desactivar la optimización R8 del release: rompe el puente IPC de
           # wry y los comandos con argumentos pierden sus valores (error 500).
-          perl -0pi -e 's/enable = true/enable = false/' src-tauri/gen/android/app/build.gradle.kts
-          grep -n "enable = false" src-tauri/gen/android/app/build.gradle.kts
+          BUILD_GRADLE=$(find src-tauri/gen/android -name "build.gradle.kts" | head -1)
+          if [ -z "$BUILD_GRADLE" ]; then
+            echo "ERROR: no se encontró build.gradle.kts en src-tauri/gen/android"
+            find src-tauri/gen -type f \( -name "*.kts" -o -name "*.gradle*" \) | head -30
+            exit 1
+          fi
+          echo "Modificando: $BUILD_GRADLE"
+          sed -i 's/minifyEnabled = true/minifyEnabled = false/g' "$BUILD_GRADLE"
+          sed -i 's/shrinkResources = true/shrinkResources = false/g' "$BUILD_GRADLE"
+          # Agregar referencia al archivo de reglas ProGuard si no está ya
+          if ! grep -q "proguardFiles" "$BUILD_GRADLE"; then
+            sed -i '/buildTypes/,/}/ s/}/ proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-ipc.pro"\n  }/' "$BUILD_GRADLE" || true
+          fi
+          grep -nE "minifyEnabled|shrinkResources|proguardFiles|proguard-ipc" "$BUILD_GRADLE" || true
 
       - name: Compilar APK universal (arm64 + armv7)
         run: npm run tauri android build -- --target aarch64 --target armv7 --apk
