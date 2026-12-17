@@ -41,16 +41,18 @@
 {#if app.accounts.length === 0}
   <Onboarding />
 {:else if data}
-  <div class="spread">
-    <div>
-      <h1>{monthLabel(data.month)}</h1>
-      <p class="muted small">Resumen de tus finanzas en {baseCurrency()}</p>
-    </div>
-    <div class="row controls">
-      <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-      <button class="ghost" onclick={() => app.month = shiftMonth(app.month, 0)} aria-label="Mes actual" title="Mes actual">●</button>
-      <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
-    </div>
+  <div class="hero">
+    <span class="eyebrow">Resumen del mes</span>
+    <h1>{monthLabel(data.month)}</h1>
+    <p class="lead">
+      Finanzas en {baseCurrency()} — sin banco, sin anuncios, sin internet.
+    </p>
+  </div>
+
+  <div class="row controls">
+    <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button class="ghost" onclick={() => app.month = shiftMonth(app.month, 0)} aria-label="Mes actual" title="Mes actual">●</button>
+    <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
   </div>
 
   {#if err}<div class="error-box">{err}</div>{/if}
@@ -195,7 +197,23 @@
 {/if}
 
 <style>
-  .cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .hero { margin: 0 0 1.4rem; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brand); background: var(--brand-soft);
+    padding: 0.3rem 0.65rem; border-radius: 9px;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.1rem, 7vw, 2.8rem);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    margin: 0 0 0.55rem;
+  }
+  .lead { max-width: 56ch; margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
+
+  .cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-top: 0.5rem; }
   .big { font-size: 1.5rem; font-weight: 700; margin-top: 0.15rem; }
   .safe { border-top: 3px solid var(--accent); }
   .two { grid-template-columns: 1fr 1fr; }
@@ -203,11 +221,11 @@
 
   .kicker { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
   .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-  .card-head h2 { font-size: 1rem; margin: 0; }
-  .card-head a.ghost { font-size: 0.78rem; padding: 0.2rem 0.5rem; min-height: auto; }
+  .card-head h2 { font-size: 1rem; margin: 0; font-family: var(--display); }
+  .card-head a.ghost { font-size: 0.78rem; padding: 0.2rem 0.5rem; min-height: auto; border-radius: 9px; }
 
   .controls { gap: 0.4rem; }
-  .controls button { min-height: 36px; padding: 0 0.7rem; font-size: 1.1rem; }
+  .controls button { min-height: 36px; padding: 0 0.7rem; font-size: 1.1rem; border-radius: 11px; }
 
   .days {
     display: flex;
@@ -225,7 +243,7 @@
   .dot {
     display: inline-block;
     width: 9px; height: 9px;
-    border-radius: 50%;
+    border-radius: 10px;
     margin-right: 6px;
   }
   .right { text-align: right; white-space: nowrap; }

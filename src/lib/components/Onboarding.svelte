@@ -96,7 +96,7 @@
   .onb { max-width: 520px; margin: 8vh auto 0; }
   .chips { gap: 0.5rem; flex-wrap: wrap; }
   .chip-btn {
-    border-radius: 999px;
+    border-radius: 11px;
     padding: 0.35rem 0.9rem;
     font-size: 0.9rem;
   }

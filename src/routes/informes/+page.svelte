@@ -59,9 +59,9 @@
     <h1>Informes</h1>
     <p class="muted small">{rep ? monthLabel(rep.month) : ""} · en {rep?.base_currency ?? ""}</p>
   </div>
-  <div class="row">
-    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
+  <div class="row controls">
+    <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
     <select bind:value={monthsBack}>
       <option value={6}>Últimos 6 meses</option>
       <option value={12}>Últimos 12 meses</option>
@@ -161,7 +161,9 @@
   .exp { background: var(--danger); }
   .lbl { text-align: center; font-size: .62rem; }
   .legend { margin-top: .4rem; display: flex; gap: 1rem; align-items: center; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 10px; }
+  .controls { gap: 0.4rem; }
+  .controls button { min-height: 36px; padding: 0 0.7rem; font-size: 1.1rem; border-radius: 11px; }
   .cat-dot { margin-right: 4px; }
   .inc-dot { background: var(--ok); }
   .exp-dot { background: var(--danger); }

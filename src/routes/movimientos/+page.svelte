@@ -260,6 +260,6 @@
   .right { text-align: right; white-space: nowrap; }
   .actions button { min-height: 34px; padding: 0 0.6rem; font-size: 1rem; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
-  .chip-btn { border-radius: 999px; padding: 0.3rem 0.9rem; }
+  .chip-btn { border-radius: 11px; padding: 0.3rem 0.9rem; }
   .chip-btn.sel { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 </style>

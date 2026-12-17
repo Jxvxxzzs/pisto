@@ -233,11 +233,11 @@
     Todo vive en tu computadora. Haz respaldos con frecuencia.
   </p>
   <p class="small muted mono">{dbPath}</p>
-  <div class="row">
-    <button disabled={busy} onclick={() => void doCsv()}>⬇ Exportar CSV</button>
-    <button disabled={busy} onclick={() => void doBackup()}>💾 Guardar respaldo</button>
+  <div class="row controls">
+    <button class="ghost" disabled={busy} onclick={() => void doCsv()}>⬇ Exportar CSV</button>
+    <button class="ghost" disabled={busy} onclick={() => void doBackup()}>💾 Guardar respaldo</button>
     <button class="ghost danger" disabled={busy} onclick={() => void doRestore()}>♻️ Restaurar respaldo</button>
-    <button disabled={busy} onclick={() => void abrirImportador()}>🧾 Importar recibos (CSV)</button>
+    <button class="ghost" disabled={busy} onclick={() => void abrirImportador()}>🧾 Importar recibos (CSV)</button>
   </div>
 </div>
 

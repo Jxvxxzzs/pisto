@@ -189,15 +189,14 @@
 <style>
   .cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .mt { margin-top: .5rem; }
-  .ok-chip { background: var(--brand); color: var(--brand-ink); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
   .lbl { font-size: .85rem; color: var(--muted); display: block; margin-bottom: .2rem; }
   .swatch {
-    width: 28px; height: 28px;
-    border-radius: 50%;
+    width: 32px; height: 32px;
+    border-radius: 12px;
     border: 2px solid transparent;
     padding: 0;
   }
-  .swatch.sel { border-color: var(--ink); }
+  .swatch.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
   .goal input { width: 110px; }
 </style>

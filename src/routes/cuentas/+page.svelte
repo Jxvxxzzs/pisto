@@ -209,7 +209,7 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
   .warn-box { border-left: 4px solid var(--accent); margin-bottom: 0.8rem; }
   .swatches { gap: 0.5rem; }
-  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+  .swatch { width: 32px; height: 32px; border-radius: 12px; border: 2px solid transparent; padding: 0; cursor: pointer; }
   .lbl { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 0.2rem; text-transform: uppercase; letter-spacing: 0.05em; }
   .swatch.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
 </style>

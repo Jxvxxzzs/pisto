@@ -107,10 +107,10 @@
     <h1>Presupuestos</h1>
     <p class="muted small">{monthLabel(app.month)} · límites de gasto por categoría</p>
   </div>
-  <div class="row">
-    <button onclick={() => move(-1)} aria-label="Mes anterior">←</button>
-    <button onclick={() => move(1)} aria-label="Mes siguiente">→</button>
-    <button onclick={() => void copyPrev()} disabled={busy}>Copiar del mes anterior</button>
+  <div class="row controls">
+    <button class="ghost" onclick={() => move(-1)} aria-label="Mes anterior">←</button>
+    <button class="ghost" onclick={() => move(1)} aria-label="Mes siguiente">→</button>
+    <button class="ghost" disabled={busy} onclick={() => void copyPrev()}>Copiar del mes anterior</button>
   </div>
 </div>
 
