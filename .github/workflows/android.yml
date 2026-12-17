@@ -63,26 +63,46 @@ jobs:
           perl -0pi -e 's/enable = true/enable = false/' src-tauri/gen/android/app/build.gradle.kts
           grep -n "enable = false" src-tauri/gen/android/app/build.gradle.kts
 
-      - name: Compilar APK (arm64)
-        run: npm run tauri android build -- --target aarch64 --apk
+      - name: Compilar APK universal (arm64 + armv7)
+        run: npm run tauri android build -- --target aarch64 --target armv7 --apk
 
-      - name: Firmar APK (clave de prueba pública)
+      - name: Preparar keystore de firma (estable si existe el secret)
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -v -keystore pisto.keystore -alias pisto \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass pisto123 -keypass pisto123 \
-            -dname "CN=Pisto, OU=Demo, O=Jxvxxzzs, L=San Salvador, C=SV"
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > release.keystore
+            echo "Firmando con el keystore del secret (firma estable entre releases)."
+          else
+            keytool -genkeypair -v -keystore release.keystore -alias pisto \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass pisto123 -keypass pisto123 \
+              -dname "CN=Pisto, OU=Demo, O=Jxvxxzzs, L=San Salvador, C=SV"
+            base64 -w0 release.keystore > keystore.b64
+            echo "::notice::Falta el secret ANDROID_KEYSTORE_B64: se generó un keystore temporal y se exporta como artefacto keystore-bootstrap."
+          fi
+
+      - name: Guardar keystore.b64 para bootstrap (ignora si ya hay secret)
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-bootstrap
+          path: keystore.b64
+          if-no-files-found: ignore
+
+      - name: Firmar APK (universal)
+        run: |
+          APK=$(ls src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk | head -1)
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort | tail -1)
           "$APKSIGNER" sign \
-            --ks pisto.keystore --ks-pass pass:pisto123 --key-pass pass:pisto123 \
-            --out pisto-arm64.apk \
-            src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+            --ks release.keystore --ks-pass pass:pisto123 --key-pass pass:pisto123 \
+            --out pisto-universal.apk "$APK"
+          "$APKSIGNER" verify --print-certs pisto-universal.apk
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: pisto-android-apk
-          path: pisto-arm64.apk
+          path: pisto-universal.apk
           if-no-files-found: error
 
       - name: Adjuntar APK al release
@@ -99,5 +119,5 @@ jobs:
             echo "Esperando a que exista la release $TAG… ($i/40)"
             sleep 15
           done
-          gh release upload "$TAG" pisto-arm64.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" pisto-universal.apk --repo "$GITHUB_REPOSITORY" --clobber
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
